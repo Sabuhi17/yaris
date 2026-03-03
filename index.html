@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Kafa Topu Quiz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#1a1a2e;color:#fff;overflow:hidden;height:100vh;width:100vw}
+canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+
+/* SCREENS */
+.scr{display:none;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;pointer-events:all}
+.scr.on{display:flex}
+
+/* REGISTER */
+#s-reg{background:linear-gradient(135deg,#0f3460,#16213e)}
+.reg-box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:32px 28px;width:min(480px,96vw);backdrop-filter:blur(10px)}
+.reg-box h2{text-align:center;font-size:1.4rem;color:#f7b731;margin-bottom:4px}
+.reg-box p{text-align:center;color:#aaa;font-size:.85rem;margin-bottom:22px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:.8rem;color:#aaa;margin-bottom:4px}
+.field input,.field select{width:100%;padding:9px 13px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:8px;color:#fff;font-size:.95rem;font-family:inherit;outline:none}
+.field input:focus,.field select:focus{border-color:#f7b731}
+.field select option{background:#1a1a2e}
+.btn-g{width:100%;padding:12px;background:linear-gradient(90deg,#f7b731,#f39c12);color:#1a1a2e;font-weight:800;font-size:1rem;border:none;border-radius:10px;cursor:pointer;margin-top:6px;transition:.2s}
+.btn-g:hover{transform:scale(1.02)}
+.btn-s{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);width:100%;padding:10px;border-radius:10px;cursor:pointer;font-size:.9rem;margin-top:8px}
+
+/* CHAR SELECT */
+#s-char{background:linear-gradient(135deg,#0f3460,#533483)}
+.char-title{font-size:1.5rem;font-weight:800;color:#f7b731;margin-bottom:6px;text-align:center}
+.char-sub{color:#aaa;font-size:.85rem;margin-bottom:20px;text-align:center}
+.char-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;width:min(600px,95vw)}
+.char-card{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.15);border-radius:14px;padding:14px 10px;text-align:center;cursor:pointer;transition:.2s}
+.char-card:hover{border-color:#f7b731;transform:translateY(-4px)}
+.char-card.sel{border-color:#f7b731;background:rgba(247,183,49,.15)}
+.char-card canvas{display:block;margin:0 auto 8px}
+.char-card span{font-size:.8rem;color:#ccc}
+.char-name{font-weight:700;color:#fff;font-size:.9rem;margin-bottom:3px}
+
+/* GAME */
+#s-game{background:transparent;pointer-events:none}
+#gc{position:fixed;inset:0}
+
+/* QUESTION */
+#q-panel{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(700px,96vw);background:rgba(10,10,30,.92);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:16px 20px;z-index:10;pointer-events:none}
+#q-num{font-size:.75rem;color:#f7b731;font-weight:700;margin-bottom:4px}
+#q-text{font-size:1rem;font-weight:700;line-height:1.4;color:#fff;margin-bottom:10px;min-height:44px}
+#timer-bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin-bottom:12px}
+#timer-fill{height:100%;background:linear-gradient(90deg,#27ae60,#f7b731);border-radius:3px;transition:width .1s linear}
+#opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;pointer-events:all}
+.opt{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.2);border-radius:10px;padding:9px 14px;font-size:.88rem;color:#fff;cursor:pointer;transition:.15s;text-align:left;font-family:inherit;line-height:1.4}
+.opt:hover:not(:disabled){background:rgba(247,183,49,.2);border-color:#f7b731}
+.opt.correct{background:rgba(39,174,96,.3)!important;border-color:#27ae60!important}
+.opt.wrong{background:rgba(231,76,60,.3)!important;border-color:#e74c3c!important}
+.opt:disabled{cursor:default}
+
+/* P1 btns left, P2 btns right */
+#p1-btns{position:fixed;left:8px;bottom:20px;display:flex;flex-direction:column;gap:6px;z-index:10;pointer-events:all}
+#p2-btns{position:fixed;right:8px;bottom:20px;display:flex;flex-direction:column;gap:6px;z-index:10;pointer-events:all}
+.pbtn{width:48px;height:40px;border-radius:8px;font-weight:800;font-size:.85rem;cursor:pointer;border:2px solid rgba(255,255,255,.3);color:#fff;transition:.15s}
+.pbtn:active{transform:scale(.93)}
+.p1b{background:rgba(52,152,219,.4)}
+.p2b{background:rgba(231,76,60,.4)}
+
+/* SCORE BAR */
+#score-bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:rgba(0,0,0,.6);z-index:11;pointer-events:none}
+.sb-player{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1rem}
+.sb-goals{font-size:1.5rem;font-weight:900;color:#f7b731;min-width:30px;text-align:center}
+
+/* RESULT */
+#s-result{background:linear-gradient(135deg,#0f3460,#533483)}
+.res-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:30px 26px;width:min(480px,96vw);text-align:center}
+.res-card h2{font-size:1.6rem;color:#f7b731;margin-bottom:16px}
+.winner-char{margin:0 auto 12px}
+.res-stats{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:20px}
+.res-col{background:rgba(255,255,255,.06);border-radius:12px;padding:14px}
+.res-col .rc-score{font-size:2.4rem;font-weight:900;color:#f7b731}
+.res-col .rc-name{font-size:.85rem;color:#aaa;margin-top:4px}
+.res-vs{font-size:1.2rem;color:#666}
+
+/* ADMIN */
+#s-admin{background:linear-gradient(135deg,#0f3460,#16213e);overflow-y:auto}
+#s-adminlogin{background:linear-gradient(135deg,#0f3460,#533483)}
+.lb-wrap{width:min(680px,95vw);padding:20px 0}
+.lb-wrap h2{color:#f7b731;text-align:center;margin-bottom:6px}
+.lb-wrap p{text-align:center;color:#aaa;font-size:.85rem;margin-bottom:16px}
+.lb-filter{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+.lb-filter button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#aaa;padding:6px 14px;border-radius:20px;cursor:pointer;font-size:.82rem}
+.lb-filter button.active{background:#f7b731;color:#1a1a2e;font-weight:700;border-color:#f7b731}
+.lb-table{background:rgba(255,255,255,.05);border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid rgba(255,255,255,.1)}
+.lb-row{display:grid;grid-template-columns:36px 1fr 70px 60px 80px;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.07);font-size:.84rem}
+.lb-row:last-child{border-bottom:none}
+.lb-row.hdr{background:rgba(247,183,49,.15);color:#f7b731;font-weight:700;font-size:.78rem}
+.lb-row.top1{background:rgba(247,183,49,.08)}
+.btn-back{background:linear-gradient(90deg,#f7b731,#f39c12);color:#1a1a2e;font-weight:800;padding:11px 26px;border-radius:10px;border:none;cursor:pointer;font-size:.9rem;pointer-events:all}
+.btn-danger{background:rgba(231,76,60,.3);color:#e74c3c;border:1px solid #e74c3c;padding:10px 20px;border-radius:10px;cursor:pointer;font-size:.88rem}
+</style>
+</head>
+<body>
+
+<canvas id="gc"></canvas>
+
+<!-- REGISTER -->
+<div class="scr on" id="s-reg">
+  <div class="reg-box">
+    <div style="text-align:center;font-size:2.5rem;margin-bottom:8px">⚽</div>
+    <h2>Kafa Topu Quiz</h2>
+    <p>Tədqiqat Metodları — 2 Oyunçu Dueli</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div>
+        <p style="color:#3498db;font-weight:700;margin-bottom:10px;text-align:center">🔵 Oyunçu 1</p>
+        <div class="field"><label>Ad Soyad</label><input id="r1-name" placeholder="Ad Soyad"></div>
+        <div class="field"><label>Qrup</label>
+          <select id="r1-group"><option value="">— Seçin —</option><option>823</option><option>823a</option><option>823b</option><option>823c</option><option>823d</option><option>823e</option></select>
+        </div>
+      </div>
+      <div>
+        <p style="color:#e74c3c;font-weight:700;margin-bottom:10px;text-align:center">🔴 Oyunçu 2</p>
+        <div class="field"><label>Ad Soyad</label><input id="r2-name" placeholder="Ad Soyad"></div>
+        <div class="field"><label>Qrup</label>
+          <select id="r2-group"><option value="">— Seçin —</option><option>823</option><option>823a</option><option>823b</option><option>823c</option><option>823d</option><option>823e</option></select>
+        </div>
+      </div>
+    </div>
+    <button class="btn-g" onclick="goChar()">Xarakter Seç →</button>
+    <button class="btn-s" onclick="goAdminLogin()">⚙️ Admin</button>
+  </div>
+</div>
+
+<!-- CHAR SELECT -->
+<div class="scr" id="s-char">
+  <div class="char-title" id="char-title">Xarakter Seçin</div>
+  <div class="char-sub" id="char-sub"></div>
+  <div class="char-grid" id="char-grid"></div>
+  <button class="btn-g" style="width:200px" id="char-next" onclick="charNext()">Davam →</button>
+</div>
+
+<!-- GAME -->
+<div class="scr on" id="s-game" style="display:none">
+  <div id="score-bar">
+    <div class="sb-player"><span id="sb1-name">P1</span> <span class="sb-goals" id="sb1-goals">0</span></div>
+    <div style="font-size:.75rem;color:#666" id="sb-qnum">Sual 1/10</div>
+    <div class="sb-player"><span class="sb-goals" id="sb2-goals">0</span> <span id="sb2-name">P2</span></div>
+  </div>
+  <div id="q-panel">
+    <div id="q-num"></div>
+    <div id="q-text"></div>
+    <div id="timer-bar"><div id="timer-fill"></div></div>
+    <div id="opts"></div>
+  </div>
+  <div id="p1-btns">
+    <button class="pbtn p1b" onclick="press(0,0)">A</button>
+    <button class="pbtn p1b" onclick="press(0,1)">B</button>
+    <button class="pbtn p1b" onclick="press(0,2)">C</button>
+    <button class="pbtn p1b" onclick="press(0,3)">D</button>
+  </div>
+  <div id="p2-btns">
+    <button class="pbtn p2b" onclick="press(1,0)">A</button>
+    <button class="pbtn p2b" onclick="press(1,1)">B</button>
+    <button class="pbtn p2b" onclick="press(1,2)">C</button>
+    <button class="pbtn p2b" onclick="press(1,3)">D</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="scr" id="s-result">
+  <div class="res-card">
+    <h2 id="res-title">Oyun Bitdi!</h2>
+    <canvas id="res-canvas" width="200" height="140" style="display:block;margin:0 auto 16px"></canvas>
+    <div class="res-stats">
+      <div class="res-col">
+        <div class="rc-score" id="r1-score">0</div>
+        <div class="rc-name" id="r1-rname"></div>
+      </div>
+      <div class="res-vs">VS</div>
+      <div class="res-col">
+        <div class="rc-score" id="r2-score">0</div>
+        <div class="rc-name" id="r2-rname"></div>
+      </div>
+    </div>
+    <button class="btn-g" style="margin-bottom:8px" onclick="playAgain()">Yenidən Oyna</button>
+    <button class="btn-s" onclick="goMenu()">← Menyu</button>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="scr" id="s-adminlogin">
+  <div class="reg-box" style="max-width:340px">
+    <div style="text-align:center;font-size:1.8rem;margin-bottom:10px">🔐</div>
+    <h2 style="color:#f7b731;margin-bottom:16px;text-align:center">Admin</h2>
+    <div class="field"><label>Şifrə</label><input type="password" id="adm-pw" placeholder="şifrə"></div>
+    <button class="btn-g" onclick="checkAdmin()">Daxil ol</button>
+    <button class="btn-s" onclick="goMenu()">← Geri</button>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="scr" id="s-admin" style="overflow-y:auto;justify-content:flex-start;padding-top:20px">
+  <div class="lb-wrap">
+    <h2>🏆 Nəticələr</h2>
+    <p>Bütün oyunların nəticəsi</p>
+    <div class="lb-filter" id="adm-filter"></div>
+    <div class="lb-table">
+      <div class="lb-row hdr"><div>#</div><div>Qaliblar</div><div>Hesab</div><div>Qrup</div><div>Tarix</div></div>
+      <div id="adm-body"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn-back" onclick="goMenu()">← Geri</button>
+      <button class="btn-danger" onclick="clearAll()">🗑️ Sıfırla</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+// QUESTION BANK — 50 sual
+// ═══════════════════════════════════
+const QB=[
+  {q:"Tədqiqat strategiyası nəyi özündə cəmləşdirir?",opts:["Yalnız məlumat toplama metodunu","Bütöv prosesi — seçmə, toplama, təhlili","Yalnız hesabat yazılmasını","Yalnız nəzəriyyəni"],a:1},
+  {q:"Araşdırmanın çərçivəsi neçə növə bölünür?",opts:["Üçə","Dördə","İkiyə — açıq və öncədən müəyyən","Beşə"],a:2},
+  {q:"Açıq çərçivə hansı araşdırmalarda rast gəlinir?",opts:["Kəmiyyət araşdırmalarında","Eksperimentlərdə","Keyfiyyət araşdırmalarında","Statistik tədqiqatlarda"],a:2},
+  {q:"Birdəfəlik tədqiqat nəyi öyrənir?",opts:["Dəyişikliklərin meyillərini","Xassənin indiki zamandakı durumunu","Uzunmüddətli inkişaf tendensiyalarını","Müqayisəli fərqləri"],a:1},
+  {q:"Longityud tədqiqatın əsas xüsusiyyəti nədir?",opts:["Böyük nümunə ilə işləmək","İllər ərzində dəyişkən keyfiyyəti öyrənmək","Yalnız bir dəfə məlumat toplamaq","Eksperimental müdaxilə etmək"],a:1},
+  {q:"Koqort tədqiqatında nə öyrənilir?",opts:["Fərqli xüsusiyyətli insanlar","Eyni/oxşar xüsusiyyətli seçmə toplumun zaman üzrə dəyişməsi","Bir insanın bütün həyatı","Müxtəlif ölkələr arasındakı fərqlər"],a:1},
+  {q:"Metodologiyada neçə tədqiqat çərçivəsi var?",opts:["4","5","6","7"],a:2},
+  {q:"Nümunələrin müfəssəl tədqiqini nə ilə də adlandırırlar?",opts:["Eksperiment","Kazusların öyrənilməsi","Koqort tədqiqatı","Longityud tədqiqat"],a:1},
+  {q:"Tədqiqat strategiyasının seçiminə hansı amil təsir etmir?",opts:["Tədqiqatın məqsədi","Metodoloji prizması","Tədqiqatçının saç rəngi","Maddi-texniki imkanlar"],a:2},
+  {q:"Müdaxiləli araşdırma nə deməkdir?",opts:["Tədqiqatçı subyektlərin fəaliyyətinə müdaxilə edir","Tədqiqatçı subyektlərə sual vermir","Subyektlər seçilmir","Məlumat toplanmır"],a:0},
+  {q:"Longityud tədqiqatın başlıca problemi nədir?",opts:["Büdcənin çatmaması","İştirakçıların sayının vaxtaşırı azalması","Sualların çox olması","Hesabatın yazılması"],a:1},
+  {q:"Luis və başqaları hansı həll yolunu tövsiyə etmir?",opts:["Maddi mükafatlandırma","Alternativ rabitə imkanı vermək","İştirakçıları məcbur etmək","Yaxın qohumların əlaqəsini götürmək"],a:2},
+  {q:"Tekrar tədqiqatın neçə növü var?",opts:["1","2","3","4"],a:1},
+  {q:"Stratified random sampling nə deməkdir?",opts:["Rasgəlmə seçim","Təbəqəli təsadüfi seçim","Əlçatan nümunə seçimi","Maksimum seçim"],a:1},
+  {q:"Tədqiqat strategiyasının müəyyənləşdirilməsindən sonra nə seçilir?",opts:["Yalnız metodlar","Məlumat toplama metodları, seçmə metodları, təhlil texnikaları","Yalnız büdcə","Yalnız iştirakçılar"],a:1},
+  {q:"Birdəfəlik tədqiqatlar kimin tərəfindən daha çox aparılır?",opts:["Dövlət qurumları","Ali təhsil müəssisələri, 'beyin mərkəzləri', özəl şirkətlər","Yalnız beynəlxalq təşkilatlar","Yalnız universitetlər"],a:1},
+  {q:"Nümunələrin müfəssəl tədqiqinə görə seçmə toplumunun ölçüsü necə olur?",opts:["Mütləq böyük olmalıdır","Çox kiçik, bəzən yalnız 1 vahid","Ən azı 100 nəfər","Seçimi yoxdur"],a:1},
+  {q:"Sosial tədqiqatda hansı iki əsas çərçivə var?",opts:["Açıq və qapalı","Açıq və öncədən müəyyənləşdirilmiş","Kəmiyyət və keyfiyyət","Birdəfəlik və tekrar"],a:1},
+  {q:"Nümunələrin müfəssəl tədqiqi hansı xarakteri ola bilər?",opts:["Yalnız izahedici","İzahedici, təsviredici, kəşfiyyat","Yalnız kəşfiyyat","Yalnız kəmiyyət"],a:1},
+  {q:"Statistik güc analizi üçün hansı proqram istifadə olunur?",opts:["Excel","G*Power","SPSS yalnız","Word"],a:1},
+  {q:"Tədqiqat etikasında 'zərərsizlik' prinsipi nə deməkdir?",opts:["İştirakçılara pul vermək","İştirakçılara zərər verməmək","Məlumatı gizlətmək","Nəticəni dəyişdirmək"],a:1},
+  {q:"Razılıq (informed consent) olmadan tədqiqat keçirmək necədir?",opts:["Qəbulediləndir, vaxt az olanda","Etik pozuntudur","Yalnız kəmiyyət tədqiqatında məqbuldur","Etika komitəsinin qərarına bağlıdır"],a:1},
+  {q:"Keyfiyyət tədqiqatında ən çox istifadə olunan metod hansıdır?",opts:["Anket sorğusu","Dərin müsahibə","Online sorğu","Statistik analiz"],a:1},
+  {q:"Fokus qrup üçün optimal iştirakçı sayı neçədir?",opts:["2-3 nəfər","6-12 nəfər","20-30 nəfər","50+ nəfər"],a:1},
+  {q:"Plagiat nədir?",opts:["Başqasının ideyasını mənbəsiz istifadə etmək","Uzun hesabat yazmaq","Çox sual vermək","Məlumatı kodlaşdırmaq"],a:0},
+  {q:"Multiple imputation metodu nə üçün istifadə edilir?",opts:["Nümunə seçimi üçün","Məlumatdakı boşluqları statistik doldurmaq üçün","Qrafik çəkmək üçün","Büdcə hesablamaq üçün"],a:1},
+  {q:"Selection bias (seçim yanlılığı) nədir?",opts:["Tədqiqatçının yorğunluğu","Nümunənin qeyri-nümayəndəli seçilməsi","Sualların çox olması","İştirakçıların razı olmaması"],a:1},
+  {q:"Kəmiyyət tədqiqatında dəyişənlər arası əlaqəni ölçmək üçün nə istifadə edilir?",opts:["Fokus qrup","Müşahidə","Statistik korrelyasiya analizi","Etnografiya"],a:2},
+  {q:"Tədqiqatda 'triangulation' nə deməkdir?",opts:["Üçbucaq çizmək","Bir neçə metod/mənbə ilə nəticəni doğrulamaq","Üç iştirakçı seçmək","Üç sual vermək"],a:1},
+  {q:"Savadsız iştirakçıdan razılıq almağın düzgün yolu hansıdır?",opts:["Qohumun imzası","Şifahi razılıq + şahid hüzurunda","Forması atlamaq","İmza yerinə möhür vurmaq"],a:1},
+  {q:"Müdaxiləsiz araşdırma nə deməkdir?",opts:["Tədqiqatçı iştirakçılara müdaxilə etmir","Suallar verilmir","İştirakçılar seçilmir","Məlumat toplanmır"],a:0},
+  {q:"Hansı nümunə seçim metodu ən az qərəzli sayılır?",opts:["Convenience sampling","Purposive sampling","Simple random sampling","Snowball sampling"],a:2},
+  {q:"Tədqiqat hesabatında nəticəni dəyişdirmək nə sayılır?",opts:["Müştəriyə hörmət","Elmi saxtakarlıq","Metodoloji çeviklik","Tədqiqatçı sərbəstliyi"],a:1},
+  {q:"Onlayn müşahidə zamanı ən vacib etik məsələ nədir?",opts:["İnternet sürəti","Məxfilik və razılıq məsələsi","Sualların sayı","Cavab müddəti"],a:1},
+  {q:"Sosial elmlər tədqiqatında obyektin sabit halda öyrənilməsi neçinci növdür?",opts:["Longityud","Koqort","Birdəfəlik","Tekrar"],a:2},
+  {q:"'Açıq çərçivə'də tədqiqat necə başlanılır?",opts:["Konkret hipotezlə","Abstrakt suallarla, getdikcə dəqiqləşdirilir","Büdcə planı ilə","Nümunə seçimi ilə"],a:1},
+  {q:"Kontent analizi hansı tədqiqat metoduna aiddir?",opts:["Yalnız kəmiyyət","Yalnız keyfiyyət","Həm keyfiyyət, həm kəmiyyətə aid ola bilər","Nə kəmiyyət, nə keyfiyyət"],a:2},
+  {q:"Fokus qrup zamanı moderatorun rolu nədir?",opts:["Cavabları yazmaq","Qrupu idarə etmək, söhbəti istiqamətləndirmək","Nəticəni təhlil etmək","İştirakçıları seçmək"],a:1},
+  {q:"Dərin müsahibənin strukturlaşmış müsahibədən fərqi nədir?",opts:["Daha qısa olur","Daha çox iştirakçı var","Cavablar əvvəlcədən müəyyən deyil, açıq şəkildə keçirilir","Statistik analiz istifadə olunur"],a:2},
+  {q:"Tədqiqatda 'refusal rate' (imtina nisbəti) nəyi göstərir?",opts:["Tədqiqatın keyfiyyətini","İştirak etməyi rədd edənlərin nisbətini","Büdcə xərclərini","Məlumat boşluqlarını"],a:1},
+  {q:"Etnografik tədqiqatın əsas metodu hansıdır?",opts:["Onlayn sorğu","İştirakçı müşahidəsi","Eksperiment","Statistik analiz"],a:1},
+  {q:"'Do no harm' prinsipi ilk olaraq hansı sahədən gəlir?",opts:["Hüquq","Tibb etikası","Sosial işdən","Psixologiyadan"],a:1},
+  {q:"Tədqiqatda 'validity' (etibarlılıq) nə deməkdir?",opts:["Tədqiqatın dəqiq ölçdüyünü ölçüb-ölçmədiyini","Nümunənin böyüklüyünü","Büdcənin düzgünlüyünü","İştirakçıların sayını"],a:0},
+  {q:"'Reliability' (etibar) nəyi bildirir?",opts:["Tədqiqatın dəqiqliyi","Eyni şərtlərdə eyni nəticənin alınması","Məlumatın gizliliyi","İştirakçının razılığı"],a:1},
+  {q:"Hansı metod 'qar topu (snowball) seçimi' adlanır?",opts:["Təsadüfi seçim","Mövcud iştirakçıların başqalarını tövsiyə etməsi","Siyahıdan seçim","Stratified seçim"],a:1},
+  {q:"Tədqiqatda 'positivizm' nəyə əsaslanır?",opts:["Subyektiv anlayışa","Müşahidə edilə bilən faktlara və riyazi metodlara","Fəlsəfi düşüncəyə","Emosional cavablara"],a:1},
+  {q:"Sosial işdə aksiya tədqiqatının (action research) məqsədi nədir?",opts:["Yalnız nəzəri bilgi toplamaq","Praktik dəyişiklik yaratmaq üçün bilik toplamaq","Yalnız statistika hazırlamaq","Müqayisəli analiz etmək"],a:1},
+  {q:"Tədqiqat hesabatının əsas strukturu nədir?",opts:["Yalnız nəticələr","Giriş, metodologiya, tapıntılar, müzakirə, nəticə","Yalnız giriş və nəticə","Metodologiya və büdcə"],a:1},
+  {q:"'Peer review' (həmkarların nəzərdən keçirməsi) nə üçündür?",opts:["Büdcəni yoxlamaq","Elmi keyfiyyəti təmin etmək","İştirakçı seçimi","Nümunə ölçüsünü müəyyən etmək"],a:1},
+  {q:"Anonimlik prinsipi tədqiqatda nəyi təmin edir?",opts:["Məlumatın daha tez toplanmasını","İştirakçının şəxsiyyətinin gizli saxlanmasını","Büdcənin azalmasını","Daha çox iştirakçı cəlb etməyi"],a:1},
+];
+
+// shuffle + distribute answers
+function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+
+// ═══════════════════════════════════
+// CHARACTERS — drawn with canvas
+// ═══════════════════════════════════
+const CHARS=[
+  {name:"Tədqiqatçı",color:"#3498db",skin:"#f4c89c",hair:"#2c3e50",shirt:"#3498db",feature:"glasses"},
+  {name:"Müəllim",color:"#27ae60",skin:"#f9d4a0",hair:"#7d3c98",shirt:"#27ae60",feature:"book"},
+  {name:"Uzman",color:"#e74c3c",skin:"#f0c080",hair:"#c0392b",shirt:"#e74c3c",feature:"beard"},
+  {name:"Tələbə",color:"#f39c12",skin:"#fad6a5",hair:"#e67e22",shirt:"#f39c12",feature:"cap"},
+  {name:"Sosioloq",color:"#9b59b6",skin:"#f4c89c",hair:"#2c3e50",shirt:"#9b59b6",feature:"glasses"},
+  {name:"Analitik",color:"#1abc9c",skin:"#e8c99a",hair:"#1a1a1a",shirt:"#1abc9c",feature:"tie"},
+  {name:"Sahə işçisi",color:"#e67e22",skin:"#d4a574",hair:"#6b4226",shirt:"#e67e22",feature:"hat"},
+  {name:"Statistik",color:"#2980b9",skin:"#fad6a5",hair:"#555",shirt:"#2980b9",feature:"none"},
+];
+
+function drawChar(ctx,ch,x,y,sz,facing,anim){
+  const s=sz/60;
+  ctx.save();
+  ctx.translate(x,y);
+  if(facing<0)ctx.scale(-1,1);
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,.2)';
+  ctx.beginPath();ctx.ellipse(0,sz*.55,sz*.3,sz*.08,0,0,Math.PI*2);ctx.fill();
+  // body bounce
+  const by=anim?Math.sin(Date.now()*.006)*3:0;
+  // legs
+  const kick=anim?Math.sin(Date.now()*.01)*20:0;
+  ctx.save();ctx.translate(-sz*.12,sz*.28+by);ctx.rotate((kick*.3)*Math.PI/180);
+  ctx.fillStyle=ch.shirt==='#f39c12'?'#5d4037':'#2c3e50';
+  ctx.fillRect(-sz*.07,0,sz*.14,sz*.28);
+  ctx.fillStyle='#fff';ctx.fillRect(-sz*.07,sz*.22,sz*.14,sz*.06);
+  ctx.fillStyle=ch.color;ctx.fillRect(-sz*.08,sz*.28,sz*.16,sz*.07);ctx.restore();
+  ctx.save();ctx.translate(sz*.12,sz*.28+by);ctx.rotate((-kick*.3)*Math.PI/180);
+  ctx.fillStyle=ch.shirt==='#f39c12'?'#5d4037':'#2c3e50';
+  ctx.fillRect(-sz*.07,0,sz*.14,sz*.28);
+  ctx.fillStyle='#fff';ctx.fillRect(-sz*.07,sz*.22,sz*.14,sz*.06);
+  ctx.fillStyle=ch.color;ctx.fillRect(-sz*.08,sz*.28,sz*.16,sz*.07);ctx.restore();
+  // body
+  ctx.save();ctx.translate(0,by);
+  const bg=ctx.createLinearGradient(-sz*.22,-sz*.05,sz*.22,sz*.28);
+  bg.addColorStop(0,ch.color);bg.addColorStop(1,shadeColor(ch.color,-30));
+  ctx.fillStyle=bg;
+  ctx.beginPath();
+  ctx.roundRect(-sz*.22,0,sz*.44,sz*.32,[sz*.06]);
+  ctx.fill();
+  // arms
+  const armSwing=anim?Math.sin(Date.now()*.006)*15:0;
+  ctx.save();ctx.translate(-sz*.24,sz*.04);ctx.rotate((-armSwing)*Math.PI/180);
+  ctx.fillStyle=ch.color;ctx.fillRect(-sz*.07,0,sz*.12,sz*.22);
+  ctx.fillStyle=ch.skin;ctx.fillRect(-sz*.06,sz*.18,sz*.1,sz*.1);ctx.restore();
+  ctx.save();ctx.translate(sz*.24,sz*.04);ctx.rotate((armSwing)*Math.PI/180);
+  ctx.fillStyle=ch.color;ctx.fillRect(-sz*.05,0,sz*.12,sz*.22);
+  ctx.fillStyle=ch.skin;ctx.fillRect(-sz*.04,sz*.18,sz*.1,sz*.1);ctx.restore();
+  // neck
+  ctx.fillStyle=ch.skin;ctx.fillRect(-sz*.07,-sz*.05,sz*.14,sz*.08);
+  // head
+  ctx.fillStyle=ch.skin;
+  ctx.beginPath();ctx.ellipse(0,-sz*.25,sz*.18,sz*.2,0,0,Math.PI*2);ctx.fill();
+  // hair
+  ctx.fillStyle=ch.hair;
+  if(ch.feature==='cap'){
+    ctx.beginPath();ctx.arc(0,-sz*.35,sz*.2,Math.PI,0);ctx.fillRect(-sz*.2,-sz*.35,sz*.4,sz*.06);ctx.fill();
+    ctx.fillRect(-sz*.22,-sz*.36,sz*.06,sz*.08);
+  }else{
+    ctx.beginPath();ctx.arc(0,-sz*.35,sz*.19,Math.PI*1.1,Math.PI*.1,false);
+    ctx.quadraticCurveTo(sz*.2,-sz*.15,sz*.18,-sz*.2);
+    ctx.quadraticCurveTo(-sz*.18,-sz*.15,-sz*.18,-sz*.2);
+    ctx.closePath();ctx.fill();
+  }
+  // eyes
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.ellipse(-sz*.07,-sz*.26,sz*.05,sz*.04,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(sz*.07,-sz*.26,sz*.05,sz*.04,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#222';
+  ctx.beginPath();ctx.arc(-sz*.07,-sz*.26,sz*.025,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(sz*.07,-sz*.26,sz*.025,0,Math.PI*2);ctx.fill();
+  // features
+  if(ch.feature==='glasses'){
+    ctx.strokeStyle='#555';ctx.lineWidth=sz*.025;
+    ctx.beginPath();ctx.arc(-sz*.07,-sz*.26,sz*.06,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(sz*.07,-sz*.26,sz*.06,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-sz*.01,-sz*.26);ctx.lineTo(sz*.01,-sz*.26);ctx.stroke();
+  }
+  if(ch.feature==='beard'){
+    ctx.fillStyle='#7d3c98';
+    ctx.beginPath();ctx.ellipse(0,-sz*.12,sz*.1,sz*.07,0,0,Math.PI*2);ctx.fill();
+  }
+  if(ch.feature==='tie'){
+    ctx.fillStyle='#c0392b';
+    ctx.beginPath();ctx.moveTo(-sz*.04,0);ctx.lineTo(sz*.04,0);ctx.lineTo(sz*.02,sz*.15);ctx.lineTo(0,sz*.2);ctx.lineTo(-sz*.02,sz*.15);ctx.closePath();ctx.fill();
+  }
+  // smile
+  ctx.strokeStyle='#c0573a';ctx.lineWidth=sz*.025;
+  ctx.beginPath();ctx.arc(0,-sz*.18,sz*.07,0.2,Math.PI-.2);ctx.stroke();
+  ctx.restore();ctx.restore();
+}
+function shadeColor(c,p){const n=parseInt(c.slice(1),16),t=p<0?0:255,P=p<0?-p/100:p/100,R=n>>16,G=n>>8&255,B=n&255;return'#'+((0x1000000+(Math.round((t-R)*P)+R)*0x10000+(Math.round((t-G)*P)+G)*0x100+(Math.round((t-B)*P)+B)).toString(16).slice(1))}
+
+// ═══════════════════════════════════
+// STATE
+// ═══════════════════════════════════
+let P=[{name:'',group:'',charIdx:0,goals:0},{name:'',group:'',charIdx:1,goals:0}];
+let G={qs:[],qi:0,answered:[false,false],wrongLock:[false,false],timer:null,timerLeft:10,active:false,golLock:false};
+let gameCanvas,gctx;
+let animFrame;
+// physics
+let ball={x:0,y:0,vx:0,vy:0,r:18};
+let goalAnim={active:false,player:-1,timer:0};
+let fieldW=800,fieldH=400;
+
+// ═══════════════════════════════════
+// INIT CANVAS
+// ═══════════════════════════════════
+function initCanvas(){
+  gameCanvas=document.getElementById('gc');
+  gctx=gameCanvas.getContext('2d');
+  resize();
+  window.addEventListener('resize',resize);
+}
+function resize(){
+  fieldW=window.innerWidth;
+  fieldH=window.innerHeight;
+  gameCanvas.width=fieldW;
+  gameCanvas.height=fieldH;
+  ball.x=fieldW/2;
+  ball.y=fieldH*.55;
+}
+
+// ═══════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════
+function show(id){document.querySelectorAll('.scr').forEach(s=>{s.classList.remove('on');s.style.display='none'});const el=document.getElementById(id);el.style.display='flex';requestAnimationFrame(()=>el.classList.add('on'))}
+function el(id){return document.getElementById(id)}
+function goMenu(){if(animFrame)cancelAnimationFrame(animFrame);show('s-reg')}
+function playAgain(){setupGame();show('s-game');startRender();startQuestion()}
+
+// ═══════════════════════════════════
+// REGISTER → CHAR
+// ═══════════════════════════════════
+let charStep=0;
+function goChar(){
+  const n1=el('r1-name').value.trim(),n2=el('r2-name').value.trim(),g1=el('r1-group').value,g2=el('r2-group').value;
+  if(!n1||!n2||!g1||!g2){alert('Hər iki oyunçu üçün ad və qrup seçin');return}
+  P[0]={name:n1,group:g1,charIdx:0,goals:0};
+  P[1]={name:n2,group:g2,charIdx:1,goals:0};
+  charStep=0;showCharSelect();
+}
+function showCharSelect(){
+  el('char-title').textContent=charStep===0?'🔵 '+P[0].name+' — Xarakter Seçin':'🔴 '+P[1].name+' — Xarakter Seçin';
+  el('char-sub').textContent='Birini seçin';
+  const grid=el('char-grid');grid.innerHTML='';
+  CHARS.forEach((ch,i)=>{
+    const card=document.createElement('div');card.className='char-card';
+    const cv=document.createElement('canvas');cv.width=80;cv.height=90;
+    const cx=cv.getContext('2d');
+    drawChar(cx,ch,40,75,55,1,false);
+    card.appendChild(cv);
+    const nm=document.createElement('div');nm.className='char-name';nm.textContent=ch.name;
+    card.appendChild(nm);
+    card.onclick=()=>{grid.querySelectorAll('.char-card').forEach(c=>c.classList.remove('sel'));card.classList.add('sel');P[charStep].charIdx=i};
+    if(P[charStep].charIdx===i)card.classList.add('sel');
+    grid.appendChild(card);
+  });
+  show('s-char');
+}
+function charNext(){
+  if(charStep===0){charStep=1;showCharSelect();}
+  else{setupGame();show('s-game');startRender();startQuestion();}
+}
+
+// ═══════════════════════════════════
+// SETUP
+// ═══════════════════════════════════
+function setupGame(){
+  P[0].goals=0;P[1].goals=0;
+  G={qs:shuffle(QB).slice(0,10),qi:0,answered:[false,false],wrongLock:[false,false],timer:null,timerLeft:10,active:false,golLock:false};
+  ball.x=fieldW/2;ball.y=fieldH*.55;ball.vx=0;ball.vy=0;
+  goalAnim={active:false,player:-1,timer:0};
+  updateScoreBar();
+}
+
+// ═══════════════════════════════════
+// GAME LOOP
+// ═══════════════════════════════════
+function startRender(){
+  if(animFrame)cancelAnimationFrame(animFrame);
+  function loop(){
+    renderField();
+    animFrame=requestAnimationFrame(loop);
+  }loop();
+}
+
+function renderField(){
+  const W=fieldW,H=fieldH;
+  // sky gradient
+  const sky=gctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#0a1628');sky.addColorStop(.6,'#0f2d4e');sky.addColorStop(1,'#1a5c2a');
+  gctx.fillStyle=sky;gctx.fillRect(0,0,W,H);
+  // stars
+  gctx.fillStyle='rgba(255,255,255,.6)';
+  for(let i=0;i<60;i++){const sx=(i*137.5)%W,sy=(i*73)%(H*.45);gctx.beginPath();gctx.arc(sx,sy,i%3===0?.8:.4,0,Math.PI*2);gctx.fill();}
+  // crowd
+  drawCrowd(W,H);
+  // pitch
+  const pitchY=H*.45;const pitchH=H*.5;
+  const pg=gctx.createLinearGradient(0,pitchY,0,pitchY+pitchH);
+  pg.addColorStop(0,'#2d7a3a');pg.addColorStop(1,'#1e5c28');
+  gctx.fillStyle=pg;gctx.fillRect(0,pitchY,W,pitchH+50);
+  // stripes
+  for(let i=0;i<8;i++){
+    gctx.fillStyle=i%2===0?'rgba(0,0,0,.08)':'rgba(0,0,0,0)';
+    gctx.fillRect(i*(W/8),pitchY,W/8,pitchH+50);
+  }
+  // field lines
+  gctx.strokeStyle='rgba(255,255,255,.35)';gctx.lineWidth=2;
+  gctx.strokeRect(W*.05,pitchY+10,W*.9,pitchH-20);
+  gctx.beginPath();gctx.moveTo(W/2,pitchY+10);gctx.lineTo(W/2,pitchY+pitchH-10);gctx.stroke();
+  gctx.beginPath();gctx.arc(W/2,pitchY+pitchH/2,pitchH*.15,0,Math.PI*2);gctx.stroke();
+  // goals
+  const gw=W*.07,gh=pitchH*.35,gy=pitchY+(pitchH-gh)/2;
+  drawGoal(0,gy,gw,gh,'#3498db');
+  drawGoal(W-gw,gy,gw,gh,'#e74c3c');
+  // ball physics
+  ball.vy+=.4;ball.x+=ball.vx;ball.y+=ball.vy;ball.vx*=.97;ball.vy*=.97;
+  if(ball.y>pitchY+pitchH-ball.r){ball.y=pitchY+pitchH-ball.r;ball.vy*=-.55;ball.vx*=.9;}
+  if(ball.y<pitchY+ball.r){ball.y=pitchY+ball.r;ball.vy*=-.5;}
+  if(ball.x<ball.r){ball.x=ball.r;ball.vx*=-.6;}
+  if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx*=-.6;}
+  // draw ball
+  drawBall();
+  // players
+  const p1x=W*.18,p2x=W*.82;
+  drawChar(gctx,CHARS[P[0].charIdx],p1x,pitchY+pitchH*.5,60,1,G.active);
+  drawChar(gctx,CHARS[P[1].charIdx],p2x,pitchY+pitchH*.5,60,-1,G.active);
+  // goal animation
+  if(goalAnim.active){
+    goalAnim.timer--;
+    const alpha=Math.min(1,goalAnim.timer/20);
+    gctx.save();gctx.globalAlpha=alpha;
+    gctx.font=`bold ${80+Math.sin(goalAnim.timer*.3)*10}px Arial`;
+    gctx.textAlign='center';gctx.fillStyle='#f7b731';
+    gctx.shadowColor='#000';gctx.shadowBlur=20;
+    gctx.fillText('⚽ QOL!',W/2,H*.35);
+    gctx.font='bold 32px Arial';gctx.fillStyle='#fff';
+    gctx.fillText(P[goalAnim.player].name,W/2,H*.42);
+    gctx.restore();
+    if(goalAnim.timer<=0)goalAnim.active=false;
+  }
+}
+
+function drawCrowd(W,H){
+  const gy=H*.42;
+  for(let i=0;i<40;i++){
+    const cx=i*(W/40)+(W/80);
+    const cy=gy-20+(i%3)*8;
+    const col=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6'][i%5];
+    gctx.fillStyle=col;
+    gctx.beginPath();gctx.arc(cx,cy,7,Math.PI,0);gctx.fill();
+    gctx.fillStyle='#f4c89c';gctx.beginPath();gctx.arc(cx,cy-9,5,0,Math.PI*2);gctx.fill();
+  }
+}
+function drawGoal(x,y,w,h,col){
+  gctx.strokeStyle=col;gctx.lineWidth=4;
+  gctx.fillStyle='rgba(255,255,255,.04)';
+  gctx.fillRect(x,y,w,h);
+  gctx.strokeRect(x,y,w,h);
+  // net lines
+  gctx.strokeStyle='rgba(255,255,255,.12)';gctx.lineWidth=1;
+  for(let i=1;i<4;i++){gctx.beginPath();gctx.moveTo(x,y+h*i/4);gctx.lineTo(x+w,y+h*i/4);gctx.stroke();}
+  for(let i=1;i<3;i++){gctx.beginPath();gctx.moveTo(x+w*i/3,y);gctx.lineTo(x+w*i/3,y+h);gctx.stroke();}
+}
+function drawBall(){
+  gctx.save();
+  const spin=(ball.vx*.02);
+  gctx.translate(ball.x,ball.y);gctx.rotate(spin);
+  const bg=gctx.createRadialGradient(-ball.r*.3,-ball.r*.3,2,0,0,ball.r);
+  bg.addColorStop(0,'#fff');bg.addColorStop(.5,'#ddd');bg.addColorStop(1,'#555');
+  gctx.fillStyle=bg;
+  gctx.beginPath();gctx.arc(0,0,ball.r,0,Math.PI*2);gctx.fill();
+  // pentagons
+  gctx.fillStyle='#222';
+  [[0,0],[ball.r*.5,-ball.r*.5],[-ball.r*.5,ball.r*.3],[ball.r*.3,ball.r*.5]].forEach(([px,py])=>{
+    gctx.beginPath();
+    for(let i=0;i<5;i++){const a=i/5*Math.PI*2-Math.PI/2;gctx.lineTo(px+Math.cos(a)*ball.r*.22,py+Math.sin(a)*ball.r*.22);}
+    gctx.closePath();gctx.fill();
+  });
+  // shadow
+  gctx.fillStyle='rgba(255,255,255,.3)';
+  gctx.beginPath();gctx.arc(-ball.r*.25,-ball.r*.3,ball.r*.35,0,Math.PI*2);gctx.fill();
+  gctx.restore();
+}
+
+// ═══════════════════════════════════
+// QUESTION
+// ═══════════════════════════════════
+function startQuestion(){
+  if(G.qi>=G.qs.length){endGame();return}
+  const q=G.qs[G.qi];
+  G.answered=[false,false];G.wrongLock=[false,false];G.golLock=false;G.active=true;
+  el('q-num').textContent=`Sual ${G.qi+1}/10`;
+  el('sb-qnum').textContent=`Sual ${G.qi+1}/10`;
+  el('q-text').textContent=q.q;
+  const opts=el('opts');opts.innerHTML='';
+  const letters=['A','B','C','D'];
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='opt';
+    b.textContent=letters[i]+') '+o;b.id='opt'+i;
+    opts.appendChild(b);
+  });
+  G.timerLeft=10;
+  el('timer-fill').style.width='100%';
+  clearInterval(G.timer);
+  G.timer=setInterval(()=>{
+    G.timerLeft-=.1;
+    el('timer-fill').style.width=Math.max(0,G.timerLeft/10*100)+'%';
+    if(G.timerLeft<=3)el('timer-fill').style.background='linear-gradient(90deg,#e74c3c,#c0392b)';
+    else el('timer-fill').style.background='linear-gradient(90deg,#27ae60,#f7b731)';
+    if(G.timerLeft<=0){clearInterval(G.timer);revealAnswer(-1);}
+  },100);
+}
+
+function press(player,optIdx){
+  if(G.wrongLock[player])return;
+  if(G.answered[player])return;
+  if(G.golLock)return;
+  const q=G.qs[G.qi];
+  G.answered[player]=true;
+  if(optIdx===q.a){
+    // CORRECT — goal!
+    clearInterval(G.timer);
+    G.golLock=true;
+    highlightOpt(optIdx,'correct');
+    document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+    scoreGoal(player);
+  }else{
+    // WRONG — lock this player
+    G.wrongLock[player]=true;
+    highlightOptWrong(optIdx);
+    // if both wrong, reveal
+    if(G.wrongLock[0]&&G.wrongLock[1]){clearInterval(G.timer);revealAnswer(-1);}
+  }
+}
+
+function highlightOpt(i,cls){const b=el('opt'+i);if(b){b.className='opt '+cls;b.disabled=true;}}
+function highlightOptWrong(i){const b=el('opt'+i);if(b){b.className='opt wrong';b.disabled=true;}}
+
+function revealAnswer(scorer){
+  const q=G.qs[G.qi];
+  highlightOpt(q.a,'correct');
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  G.active=false;
+  setTimeout(()=>{G.qi++;startQuestion();},2200);
+}
+
+function scoreGoal(player){
+  P[player].goals++;
+  updateScoreBar();
+  goalAnim={active:true,player,timer:80};
+  // kick ball
+  const dir=player===0?1:-1;
+  ball.vx=dir*(12+Math.random()*6);
+  ball.vy=-(10+Math.random()*6);
+  G.active=false;
+  highlightOpt(G.qs[G.qi].a,'correct');
+  setTimeout(()=>{G.qi++;G.active=true;if(G.qi<G.qs.length)startQuestion();else endGame();},2200);
+}
+
+function updateScoreBar(){
+  el('sb1-name').textContent=P[0].name.split(' ')[0];
+  el('sb2-name').textContent=P[1].name.split(' ')[0];
+  el('sb1-goals').textContent=P[0].goals;
+  el('sb2-goals').textContent=P[1].goals;
+}
+
+// ═══════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════
+const K1=['q','w','e','r'];const K2=['u','i','o','p'];
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('s-game').classList.contains('on')){
+    const k=e.key.toLowerCase();
+    const i1=K1.indexOf(k);if(i1>=0)press(0,i1);
+    const i2=K2.indexOf(k);if(i2>=0)press(1,i2);
+  }
+});
+
+// ═══════════════════════════════════
+// END
+// ═══════════════════════════════════
+function endGame(){
+  clearInterval(G.timer);
+  if(animFrame)cancelAnimationFrame(animFrame);
+  const winner=P[0].goals>P[1].goals?0:P[1].goals>P[0].goals?1:-1;
+  el('res-title').textContent=winner>=0?'🏆 '+P[winner].name+' Qalib!':'🤝 Heç-heçə!';
+  el('r1-score').textContent=P[0].goals;el('r2-score').textContent=P[1].goals;
+  el('r1-rname').textContent=P[0].name+'\n'+P[0].group;el('r2-rname').textContent=P[1].name+'\n'+P[1].group;
+  // draw winner char
+  const rc=el('res-canvas');const rx=rc.getContext('2d');
+  rc.width=200;rc.height=140;
+  if(winner>=0){drawChar(rx,CHARS[P[winner].charIdx],100,120,70,1,false);}
+  else{drawChar(rx,CHARS[P[0].charIdx],60,120,55,1,false);drawChar(rx,CHARS[P[1].charIdx],140,120,55,-1,false);}
+  saveResult(winner);
+  show('s-result');
+}
+
+// ═══════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════
+async function saveResult(winner){
+  try{
+    const rec={p1:P[0].name,p2:P[1].name,g1:P[0].group,g2:P[1].group,
+               s1:P[0].goals,s2:P[1].goals,
+               winner:winner>=0?P[winner].name:'Heç-heçə',
+               date:new Date().toLocaleDateString('az-AZ')};
+    await window.storage.set('hb:'+Date.now(),JSON.stringify(rec));
+  }catch(e){}
+}
+async function loadResults(){
+  try{
+    const keys=await window.storage.list('hb:');
+    if(!keys||!keys.keys)return[];
+    const res=[];
+    for(const k of keys.keys){try{const r=await window.storage.get(k);if(r)res.push({...JSON.parse(r.value),key:k});}catch(e){}}
+    return res.sort((a,b)=>b.key.localeCompare(a.key));
+  }catch(e){return[]}
+}
+async function clearAll(){if(!confirm('Sıfırlansın?'))return;try{const k=await window.storage.list('hb:');if(k&&k.keys)for(const kk of k.keys)await window.storage.delete(kk);renderAdmin('Hamısı');}catch(e){}}
+
+// ═══════════════════════════════════
+// ADMIN
+// ═══════════════════════════════════
+function goAdminLogin(){show('s-adminlogin')}
+function checkAdmin(){if(el('adm-pw').value==='admin823'){show('s-admin');buildAdmFilter();renderAdmin('Hamısı');}else alert('Yanlış şifrə');}
+function buildAdmFilter(){
+  const c=el('adm-filter');c.innerHTML='';
+  ['Hamısı','823','823a','823b','823c','823d','823e'].forEach(g=>{
+    const b=document.createElement('button');b.textContent=g;
+    if(g==='Hamısı')b.classList.add('active');
+    b.onclick=()=>{c.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderAdmin(g);};
+    c.appendChild(b);
+  });
+}
+async function renderAdmin(grp){
+  const all=await loadResults();
+  const data=grp==='Hamısı'?all:all.filter(r=>r.g1===grp||r.g2===grp);
+  const body=el('adm-body');
+  if(!data.length){body.innerHTML='<div style="padding:20px;text-align:center;color:#888">Nəticə yoxdur</div>';return}
+  body.innerHTML=data.map((r,i)=>{
+    const m=i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    return `<div class="lb-row ${i===0?'top1':''}"><div>${m||i+1}</div><div style="font-size:.8rem">${r.p1} <span style="color:#aaa">(${r.g1})</span> vs ${r.p2} <span style="color:#aaa">(${r.g2})</span><br><b style="color:#f7b731">🏆 ${r.winner}</b></div><div><b>${r.s1}</b> – <b>${r.s2}</b></div><div>${r.g1}</div><div style="font-size:.78rem">${r.date}</div></div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════
+// BOOT
+// ═══════════════════════════════════
+initCanvas();
+startRender();
+show('s-reg');
+</script>
+</body>
+</html>
